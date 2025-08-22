@@ -1,0 +1,15 @@
+package br.com.hugo.habilitacao_onu_new.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class TokenDTO {
+
+    private String token;
+    private String type;
+
+}
