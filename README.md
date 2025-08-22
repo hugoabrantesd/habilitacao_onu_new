@@ -176,6 +176,39 @@ Observação de perfis:
 
 ---
 
+## Concorrência e Threads
+Esta aplicação usa concorrência para realizar tarefas de varredura e sincronização de ONUs em segundo plano no perfil de produção.
+
+Como funciona:
+- Disparador: Um listener `OltListener` (@Profile("prod")) escuta o evento `ApplicationStartedEvent` e é anotado com `@Async`, iniciando um processamento assíncrono ao subir a aplicação.
+- Pool de threads: Dentro do listener, é criado um `ExecutorService` com `Executors.newFixedThreadPool(N)`, onde `N` é a quantidade de OLTs com busca habilitada (`enableToSearch = true`).
+- Tarefas (Callables): Para cada OLT, é criada uma instância de `ThreadOLT` (implementa `Callable<Boolean>`), que:
+  - Conecta à OLT via Telnet (`TelnetVsolution`), coleta MACs de ONUs (método `getAllMACsONU(cityName)`),
+  - Compara com o estado atual do banco (`DesauthorizedONUdtoRepository.findByOltId(...)`),
+  - Persiste inclusões (`saveAll`) ou exclusões (`deleteAll`) necessárias e dá `flush()` ao final.
+- Execução cíclica: O `ExecutorService.invokeAll(...)` dispara as tarefas em paralelo e, em seguida, o listener aguarda antes do próximo ciclo:
+  - Entre 07:00 e 18:00: aguarda 2 minutos (`awaitTermination(2, TimeUnit.MINUTES)`).
+  - Fora desse intervalo: aguarda 12 horas (`awaitTermination(12, TimeUnit.HOURS)`).
+- Adaptação dinâmica: Se a quantidade de OLTs habilitadas mudar, o listener encerra o executor atual (`shutdown()`), recalcula o tamanho do pool e recria o executor com o novo tamanho.
+
+Arquivos relevantes:
+- `listener/OltListener.java`: orquestração das threads, janela de execução e recriação do pool.
+- `threads/ThreadOLT.java`: tarefa unitária por OLT (Callable) fazendo I/O (Telnet) e sincronização de dados.
+
+Configuração e ajustes:
+- Perfil: o processamento roda apenas em `prod` (classe anotada com `@Profile("prod")`). No perfil `test`, este ciclo não será executado.
+- Tamanho do pool: derivado automaticamente da contagem de OLTs habilitadas; para reduzir concorrência, desabilite OLTs específicas (flag `enableToSearch`).
+- Janela/cadência: ajuste os valores de `awaitTermination` em `OltListener` para aumentar/diminuir a frequência de varreduras conforme a necessidade.
+- Encerramento: o listener chama `shutdown()` ao sair do loop. Caso precise encerrar de forma mais imediata em situações excepcionais, considere `shutdownNow()` com o devido tratamento.
+
+Boas práticas adotadas e observações:
+- Tarefas de rede/IO (Telnet) são isoladas por OLT evitando bloqueio do fluxo principal da aplicação.
+- Uso de `Callable` permite futura captura/inspeção de resultados se necessário.
+- Exceções durante Telnet/sincronização devem ser logadas e tratadas para que uma OLT problemática não afete as demais (verifique logs ao ajustar cadência). 
+- Para cenários com muitas OLTs, avalie limites de recursos (CPU/RAM/FDs) e, se necessário, imponha um limite máximo de threads ou use uma fila.
+
+---
+
 ## Autor
 - Hugo Abrantes de Lira
 - LinkedIn: https://www.linkedin.com/in/hugoabrantesd
