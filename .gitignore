@@ -1,33 +1,35 @@
-HELP.md
+# Credenciais e ambientes
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.truststore
+*.der
+
+# SSH
+.ssh/
+**/id_rsa
+**/id_ecdsa
+**/known_hosts
+
+# Dumps e bancos locais
+*.sql
+*.dump
+*.db
+
+# Logs e artefatos
+logs/
+*.log
 target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
 
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
+# IDE e SO
+.idea/
 *.iml
-*.ipr
+.DS_Store
+Thumbs.db
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
+# Docker overrides locais
+docker-compose.override.yml

@@ -19,10 +19,10 @@ public class OltDownAlert {
         String urlString = "https://api.telegram.org/bot%s/sendMessage?chat_id=%s&text=%s";
 
         //Add Telegram token (given Token is fake)
-        String apiToken = "5525543008:AAFo1wd03oawUyKsc-4R1TBcXtz3CT6GIHA";
+        String apiToken = "";
 
         //Add chatId (given chatId is fake)
-        String chatId = "-632694900";
+        String chatId = "";
 
         urlString = String.format(urlString, apiToken, chatId, message);
 
